@@ -24,10 +24,16 @@ enum AppHost {
         return NSWorkspace.shared.frontmostApplication?.processIdentifier == host.processIdentifier
     }
 
+    /// `open -b` on an already-running Herdr neither activates it nor switches
+    /// to its Space, so a running app is activated directly.
     @discardableResult
     static func bringToFront() -> Bool {
-        openApp()
-        return true
+        guard let host = hostApplication() else {
+            openApp()
+            return true
+        }
+        if #available(macOS 14, *) { NSApp.yieldActivation(to: host) }
+        return host.activate(options: [.activateAllWindows])
     }
 
     /// Open the Herdr window; with `cwd`, also make a space there once the
